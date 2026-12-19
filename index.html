@@ -61,8 +61,8 @@ const $=s=>document.querySelector(s), stage=$('#stage'), scene=new THREE.Scene()
 scene.background=new THREE.Color('#aab9c3');scene.fog=new THREE.Fog('#aab9c3',27,58);
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,100);camera.position.set(6,1.62,-6.5);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;stage.appendChild(renderer.domElement);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;stage.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe8f1ff,0x74614d,1.25));
 const sun=new THREE.DirectionalLight(0xffe3c2,2.2);sun.position.set(-7,13,8);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-17;sun.shadow.camera.right=17;sun.shadow.camera.top=17;sun.shadow.camera.bottom=-17;scene.add(sun);
 const mat=(c,r=.65,m=0,extra={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...extra});
@@ -76,7 +76,7 @@ function procedural(kind){
 const marbleTex=procedural('marble'),woodTex=procedural('wood'),concreteTex=procedural('concrete');
 marbleTex.repeat.set(4,4);woodTex.repeat.set(2,2);concreteTex.repeat.set(3,3);
 const M={
- wall:mat('#f0eee8',.82),accent:mat('#34383d',.48),wood:mat('#a4774e',.48,0,{map:woodTex}),floor:mat('#ddd9d0',.24,0,{map:marbleTex}),concrete:mat('#bdbbb5',.9,0,{map:concreteTex}),
+ wall:mat('#f0eee8',.9,0,{map:concreteTex}),accent:mat('#34383d',.48),wood:mat('#a4774e',.48,0,{map:woodTex}),floor:mat('#ddd9d0',.24,0,{map:marbleTex}),concrete:mat('#bdbbb5',.9,0,{map:concreteTex}),
  tile:mat('#c9c5bd',.28,0,{map:marbleTex}),black:mat('#171b20',.32,.25),glass:mat('#9fc5d2',.12,.35,{transparent:true,opacity:.36}),metal:mat('#555a60',.28,.7),
  fabric:mat('#d4c8b7',.92),fabric2:mat('#9b8a76',.95),dark:mat('#25282b',.55),green:mat('#426d4c',.85),leaf:mat('#557e50',.85),gold:mat('#c49a5e',.28,.65),white:mat('#f7f5ef',.4)
 };
@@ -89,9 +89,41 @@ for(const [x,z,w,d] of [[2,10,3.8,3.8],[6.25,10,4.3,3.8],[10.25,10,3.3,3.8],[2,6
 // wall helpers segmented with real door/window gaps
 function wallZ(z,x1,x2,open=[]){open=[...open].sort((a,b)=>a[0]-b[0]);let p=x1;for(const [a,b] of open){if(a>p)box(a-p,wallH,wallT,(p+a)/2,wallH/2,z,M.wall,house);p=b}if(p<x2)box(x2-p,wallH,wallT,(p+x2)/2,wallH/2,z,M.wall,house)}
 function wallX(x,z1,z2,open=[]){open=[...open].sort((a,b)=>a[0]-b[0]);let p=z1;for(const [a,b] of open){if(a>p)box(wallT,wallH,a-p,x,wallH/2,(p+a)/2,M.wall,house);p=b}if(p<z2)box(wallT,wallH,z2-p,x,wallH/2,(p+z2)/2,M.wall,house)}
-// Outer envelope; main entrance at front (z=0) and lounge opening front-right
-wallZ(0,0,12,[[4.4,7.6],[8.7,11.8]]);wallZ(12,0,12,[[.9,2.7],[5.0,6.7],[9.3,11.1]]);
-wallX(0,0,12,[[1,2.7],[5,6.7],[9.1,10.7]]);wallX(12,0,12,[[1.0,2.7],[5,6.7],[9.2,10.8]]);
+// Exterior envelope: full-height door/lounge openings and correctly cut window apertures
+function facadeWallZ(z,x1,x2,windows=[],doors=[]){
+ const spans=[...windows.map(v=>({a:v[0]-v[1]/2,b:v[0]+v[1]/2,type:'window'})),...doors.map(v=>({a:v[0],b:v[1],type:'door'}))].sort((a,b)=>a.a-b.a);
+ let p=x1;
+ for(const q of spans){
+  if(q.a>p)box(q.a-p,wallH,wallT,(p+q.a)/2,wallH/2,z,M.wall,house);
+  if(q.type==='window'){
+   const w=q.b-q.a;
+   box(w,1.08,wallT,(q.a+q.b)/2,.54,z,M.wall,house);
+   box(w,.68,wallT,(q.a+q.b)/2,2.71,z,M.wall,house);
+  }
+  p=q.b;
+ }
+ if(p<x2)box(x2-p,wallH,wallT,(p+x2)/2,wallH/2,z,M.wall,house);
+}
+function facadeWallX(x,z1,z2,windows=[],doors=[]){
+ const spans=[...windows.map(v=>({a:v[0]-v[1]/2,b:v[0]+v[1]/2,type:'window'})),...doors.map(v=>({a:v[0],b:v[1],type:'door'}))].sort((a,b)=>a.a-b.a);
+ let p=z1;
+ for(const q of spans){
+  if(q.a>p)box(wallT,wallH,q.a-p,x,wallH/2,(p+q.a)/2,M.wall,house);
+  if(q.type==='window'){
+   const w=q.b-q.a;
+   box(wallT,1.08,w,x,.54,(q.a+q.b)/2,M.wall,house);
+   box(wallT,.68,w,x,2.71,(q.a+q.b)/2,M.wall,house);
+  }
+  p=q.b;
+ }
+ if(p<z2)box(wallT,wallH,z2-p,x,wallH/2,(p+z2)/2,M.wall,house);
+}
+// Front facade: bedroom windows, central glazed entrance, and open social terrace
+facadeWallZ(0,0,12,[[1.55,1.05],[3.05,1.05]],[[4.35,7.65],[8.65,11.85]]);
+// Rear facade windows; side elevations follow the window rhythm in the PDF
+facadeWallZ(12,0,12,[[1.8,1.5],[5.85,1.5],[10.1,1.5]],[]);
+facadeWallX(0,0,12,[[1.8,1.45],[5.8,1.45],[10,1.45]],[]);
+facadeWallX(12,0,12,[[1.8,1.45],[5.8,1.45],[10,1.45]],[]);
 // Internal partition walls matching PDF: z=4 and 8, x=4 and 8.5; door openings
 wallZ(4,0,4,[[1.0,2.0]]);wallZ(4,4,8.5,[[5.0,6.0]]);wallZ(4,8.5,12,[[9.3,10.3]]);
 wallZ(8,0,4,[[1.1,2.1]]);wallZ(8,4,8.5,[[5.2,6.2]]);wallZ(8,8.5,12,[[9.3,10.3]]);
@@ -102,17 +134,46 @@ wallX(2.75,4.1,7.9,[[4.8,5.6],[6.4,7.1]]);wallZ(6,0,2.75,[[.85,1.7],[2.0,2.55]])
 // door leaves: wood panels and black handles
 function doorZ(z,x,w=.9,openAngle=0){const g=new THREE.Group();g.position.set(x-w/2,0,z);scene.add(g);let leaf=box(w,.0+2.15,.07,w/2,1.075,0,M.wood,g);box(.035,.24,.035,w-.12,1.08,-.05,M.gold,g);g.rotation.y=openAngle;return g}
 function doorX(x,z,w=.9){let g=new THREE.Group();g.position.set(x,0,z-w/2);box(.07,2.15,w,0,1.075,w/2,M.wood,g);box(.035,.24,.035,.05,1.08,w-.12,M.gold,g);scene.add(g);return g}
-doorZ(.08,6,1.8,Math.PI/2); // main entrance door held open
+// Wide aluminium-framed sliding glass entrance, two glazed leaves
+function slidingEntry(x,z,w=3.0){
+ const g=new THREE.Group();scene.add(g);
+ box(w/2,2.35,.065,x-w/4,1.175,z,M.glass,g);
+ box(w/2,2.35,.065,x+w/4,1.175,z-.035,M.glass,g);
+ for(const xx of [x-w/2,x,x+w/2])box(.055,2.42,.10,xx,1.21,z-.07,M.black,g);
+ for(const yy of [.05,2.38])box(w,.055,.10,x,yy,z-.07,M.black,g);
+ box(.035,.5,.045,x+.12,1.15,z-.13,M.gold,g);
+}
+slidingEntry(6,.08,3.0);
 // windows with black frames and glass panes
-function winZ(z,x,w=1.5,h=1.25){box(w,h,.07,x,1.72,z,M.glass);box(w,.07,.11,x,1.08,z,M.black);box(w,.07,.11,x,2.36,z,M.black);box(.07,h,.11,x-w/2,1.72,z,M.black);box(.07,h,.11,x+w/2,1.72,z,M.black)}
-function winX(x,z,w=1.5,h=1.25){box(.07,h,w,x,1.72,z,M.glass);box(.11,.07,w,x,1.08,z,M.black);box(.11,.07,w,x,2.36,z,M.black);box(.11,h,.07,x,1.72,z-w/2,M.black);box(.11,h,.07,x,1.72,z+w/2,M.black)}
-for(const x of [1.8,5.8,10.1])winZ(12,x,1.5);for(const x of [1.5,3.0,9.5,11])winZ(0,x,1.0);for(const z of [1.8,5.8,10]){winX(0,z,1.45);winX(12,z,1.45)}
+function winZ(z,x,w=1.05,h=1.25){box(w-.08,h-.08,.045,x,1.72,z,M.glass);box(w,.07,.12,x,1.08,z,M.black);box(w,.07,.12,x,2.36,z,M.black);box(.07,h,.12,x-w/2,1.72,z,M.black);box(.07,h,.12,x+w/2,1.72,z,M.black);box(.035,h,.10,x,1.72,z-.035,M.black)}
+function winX(x,z,w=1.45,h=1.25){box(.045,h-.08,w-.08,x,1.72,z,M.glass);box(.12,.07,w,x,1.08,z,M.black);box(.12,.07,w,x,2.36,z,M.black);box(.12,h,.07,x,1.72,z-w/2,M.black);box(.12,h,.07,x,1.72,z+w/2,M.black);box(.10,h,.035,x,1.72,z,M.black)}
+for(const x of [1.8,5.85,10.1])winZ(12,x,1.5);for(const x of [1.55,3.05])winZ(0,x,1.05);for(const z of [1.8,5.8,10]){winX(0,z,1.45);winX(12,z,1.45)}
 // ceilings & modern layered parapet roof: hide/show group
 box(12.7,.2,12.7,6,3.35,6,M.accent,roofG);box(8.8,.18,8.8,6,3.62,6,M.black,roofG);
 box(12.5,.045,12.5,6,3.22,6,M.wood,roofG);
 box(8.6,.04,8.6,6,3.51,6,M.wood,roofG);
 for(const [w,d,x,z,y] of [[13,.32,6,0,3.5],[13,.32,6,12,3.5],[.32,12,0,6,3.5],[.32,12,12,6,3.5]])box(w,.34,d,x,y,z,M.accent,roofG);
 box(5,.2,4.6,10.2,3.52,2,M.accent,roofG);box(4.8,.045,4.4,10.2,3.39,2,M.wood,roofG);
+// Architectural facade detailing: plinth, stone feature, timber fins, porch piers and entry steps
+box(12.15,.24,.22,6,.12,-.02,M.accent);box(12.15,.24,.22,6,.12,12.02,M.accent);
+box(.22,.24,12.0,-.02,.12,6,M.accent);box(.22,.24,12.0,12.02,.12,6,M.accent);
+// Front entrance portal and layered charcoal fascia
+box(.22,2.95,.30,4.28,1.48,-.18,M.accent);box(.22,2.95,.30,7.72,1.48,-.18,M.accent);
+box(3.75,.18,.42,6,3.04,-.18,M.accent);box(3.55,.055,.38,6,2.91,-.18,M.wood);
+// Natural timber fins beside the left front window
+for(let i=0;i<9;i++)box(.055,2.2,.10,3.72+i*.10,1.1,-.13,M.wood);
+// Dark stone feature panel to the left of the entry
+box(.34,2.55,.11,4.03,1.43,-.14,M.accent);
+for(let i=0;i<7;i++)for(let j=0;j<5;j++)box(.035,.035,.025,3.88+i*.045,.42+j*.43,-.215,M.concrete);
+// Entry steps and tiled forecourt
+for(let i=0;i<3;i++)box(3.5,.16,.55,6,.08+i*.15,-.55-i*.48,M.concrete);
+box(4.2,.08,2.3,6,.02,-2.0,M.tile);
+// Side social lounge timber pergola slats and warm pendant lights
+for(let i=0;i<11;i++)box(.055,.07,3.0,8.85+i*.27,3.12,1.55,M.wood,roofG);
+for(const x of [9.2,10.35,11.45]){let pl=new THREE.PointLight(0xffc98a,.55,3);pl.position.set(x,2.75,2.2);roofG.add(pl);box(.12,.12,.12,x,2.85,2.2,M.gold,roofG,false)}
+// roof fascia edge layers and subtle metal gutter
+box(13.0,.16,.12,6,3.48,-.10,M.black,roofG);box(13.0,.16,.12,6,3.48,12.10,M.black,roofG);
+box(.12,.16,12.2,-.10,3.48,6,M.black,roofG);box(.12,.16,12.2,12.10,3.48,6,M.black,roofG);
 // warm downlights under eaves
 for(let x=1;x<12;x+=2.2)for(let z of [.8,11.2]){let l=new THREE.PointLight(0xffc77d,1.1,4);l.position.set(x,3.05,z);roofG.add(l);box(.12,.025,.12,x,3.08,z,M.gold,roofG,false)}
 // door and furniture details
@@ -140,6 +201,16 @@ const labels=[];function label(t,x,z){const c=document.createElement('canvas');c
 label('BEDROOM 02',2,10);label('KITCHEN',6.2,10);label('BEDROOM 03',10.2,10);label('BATHROOMS',2,6);label('LIVING',6.2,6);label('BEDROOM 04',10.2,6);label('BEDROOM 01',2,2);label('SOCIAL LOUNGE',10.2,2);
 // exterior ground + garden border
 plane(60,60,6,6,mat('#6e7b65',.98),-.2);
+// Landscape and approach: realistic paved walk, garden borders, low planting and shade trees
+plane(5.5,3.0,6,-3.2,M.concrete,-.16);
+for(let i=0;i<7;i++)box(.035,.025,2.7,4.35+i*.55,-.01,-3.15,M.gold,scene,false);
+function tree(x,z,h=3.2){
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.10,.16,h*.48,10),M.wood);trunk.position.set(x,h*.24,z);scene.add(trunk);
+ for(let i=0;i<5;i++){const crown=new THREE.Mesh(new THREE.SphereGeometry(.55+Math.random()*.25,10,8),M.leaf);crown.position.set(x+(Math.random()-.5)*.7,h*.55+Math.random()*.8,z+(Math.random()-.5)*.7);crown.scale.y=1.25;scene.add(crown)}
+}
+tree(-5,-3,4.2);tree(17,-2,3.8);tree(-5,14,4.0);tree(17,14,4.3);
+for(const [x,z] of [[-1.2,-1],[13.2,-1],[-1.2,4],[13.2,4],[-1.2,9],[13.2,9],[-1.2,13],[13.2,13]])plant(x,z);
+for(let i=0;i<12;i++){const shrub=new THREE.Mesh(new THREE.SphereGeometry(.28,9,7),M.leaf);shrub.scale.set(1,.7,.8);shrub.position.set(1+i*.9,.22,-2.2);scene.add(shrub)}
 // simple camera movement + basic wall collision by limiting inside bounds
 let yaw=Math.PI,pitch=0,joy={x:0,y:0},mapMode=false,night=false,roofOn=true,drag=false,lx=0,ly=0,gyro=false,sensorBase=null,cameraBase=null;
 camera.rotation.order='YXZ';function updateCam(){camera.rotation.y=yaw;camera.rotation.x=pitch}
