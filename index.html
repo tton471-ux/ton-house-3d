@@ -38,11 +38,11 @@ window.addEventListener('unhandledrejection',function(){
 <script>window.__threeModuleFailed=function(){const m=document.getElementById('loadmsg'),s=document.getElementById('loadsub');if(m)m.textContent='โหลดเอนจิน 3D ไม่สำเร็จ';if(s)s.textContent='เบราว์เซอร์โหลดโมดูล 3D ไม่ได้ กรุณาแจ้งผู้พัฒนา';};</script>
 <div id="header"><div id="brand" class="glass"><b>TON HOUSE 3D • PHOTOREALISTIC</b><small>12.00 × 12.00 m | Modern Layered Roof</small></div>
 <div id="buttons"><button id="roof" class="on">หลังคา ✓</button><button id="map">แปลน</button><button id="lights">กลางคืน</button><button id="gyro">Gyro ปิด</button><button id="room">ห้อง</button></div></div>
-<div id="tip">ใช้จอยเดิน • ลากจอเพื่อมอง • กด Gyro เพื่อหันมือถือ</div>
+<div id="tip">เริ่มหน้าบ้าน • ใช้จอยเดินเข้า-ออก • ลากจอหรือเปิด Gyro เพื่อมองรอบตัว</div>
 <div id="rooms" class="glass">
 <button data-x="2" data-z="10">ห้องนอน 02</button><button data-x="6.2" data-z="10">ห้องครัว</button><button data-x="10.2" data-z="10">ห้องนอน 03</button><button data-x="2" data-z="6">ห้องน้ำ / โถง</button><button data-x="6.2" data-z="5.8">โซนรับแขก</button><button data-x="10.2" data-z="6">ห้องนอน 04</button><button data-x="2" data-z="2">ห้องนอน 01</button><button data-x="10.2" data-z="2">โซนนั่งเล่นเพื่อน</button></div>
 <div id="cross"></div>
-<div id="bottom"><div><div id="joy"><div id="knob"></div></div></div><div id="help" class="glass">มุมมองภายในบ้าน<br>ใช้จอยเดิน • หันโทรศัพท์เพื่อมองรอบตัว</div></div>
+<div id="bottom"><div><div id="joy"><div id="knob"></div></div></div><div id="help" class="glass">เริ่มต้นอยู่นอกบ้าน • เดินผ่านประตูหน้าเพื่อเข้าบ้าน • เดินออกไปชมสวนและลานนั่งเล่นได้</div></div>
 <script type="module" onerror="window.__threeModuleFailed&&window.__threeModuleFailed()">
 let THREE;
 try {
@@ -59,7 +59,7 @@ try {
 }
 const $=s=>document.querySelector(s), stage=$('#stage'), scene=new THREE.Scene();
 scene.background=new THREE.Color('#aab9c3');scene.fog=new THREE.Fog('#aab9c3',27,58);
-const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,100);camera.position.set(6,1.62,1.1);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,100);camera.position.set(6,1.62,-6.5);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;stage.appendChild(renderer.domElement);
@@ -102,7 +102,7 @@ wallX(2.75,4.1,7.9,[[4.8,5.6],[6.4,7.1]]);wallZ(6,0,2.75,[[.85,1.7],[2.0,2.55]])
 // door leaves: wood panels and black handles
 function doorZ(z,x,w=.9,openAngle=0){const g=new THREE.Group();g.position.set(x-w/2,0,z);scene.add(g);let leaf=box(w,.0+2.15,.07,w/2,1.075,0,M.wood,g);box(.035,.24,.035,w-.12,1.08,-.05,M.gold,g);g.rotation.y=openAngle;return g}
 function doorX(x,z,w=.9){let g=new THREE.Group();g.position.set(x,0,z-w/2);box(.07,2.15,w,0,1.075,w/2,M.wood,g);box(.035,.24,.035,.05,1.08,w-.12,M.gold,g);scene.add(g);return g}
-doorZ(.08,6,1.8); // main sliding/glazed entry approximation
+doorZ(.08,6,1.8,Math.PI/2); // main entrance door held open
 // windows with black frames and glass panes
 function winZ(z,x,w=1.5,h=1.25){box(w,h,.07,x,1.72,z,M.glass);box(w,.07,.11,x,1.08,z,M.black);box(w,.07,.11,x,2.36,z,M.black);box(.07,h,.11,x-w/2,1.72,z,M.black);box(.07,h,.11,x+w/2,1.72,z,M.black)}
 function winX(x,z,w=1.5,h=1.25){box(.07,h,w,x,1.72,z,M.glass);box(.11,.07,w,x,1.08,z,M.black);box(.11,.07,w,x,2.36,z,M.black);box(.11,h,.07,x,1.72,z-w/2,M.black);box(.11,h,.07,x,1.72,z+w/2,M.black)}
@@ -141,13 +141,13 @@ label('BEDROOM 02',2,10);label('KITCHEN',6.2,10);label('BEDROOM 03',10.2,10);lab
 // exterior ground + garden border
 plane(60,60,6,6,mat('#6e7b65',.98),-.2);
 // simple camera movement + basic wall collision by limiting inside bounds
-let yaw=Math.PI,pitch=0,joy={x:0,y:0},mapMode=false,night=false,roofOn=true,drag=false,lx=0,ly=0,gyro=false,baseAlpha=null,baseBeta=null,baseYaw=0,basePitch=0;
+let yaw=Math.PI,pitch=0,joy={x:0,y:0},mapMode=false,night=false,roofOn=true,drag=false,lx=0,ly=0,gyro=false,sensorBase=null,cameraBase=null;
 camera.rotation.order='YXZ';function updateCam(){camera.rotation.y=yaw;camera.rotation.x=pitch}
 updateCam();
-function teleport(x,z){camera.position.set(x,1.62,z);yaw=Math.PI;pitch=0;updateCam();$('#rooms').classList.remove('show')}
+function teleport(x,z){camera.position.set(x,1.62,z);yaw=Math.PI;pitch=0;camera.rotation.order='YXZ';updateCam();$('#rooms').classList.remove('show')}
 document.querySelectorAll('#rooms button').forEach(b=>b.onclick=()=>teleport(+b.dataset.x,+b.dataset.z));
 $('#roof').onclick=()=>{roofOn=!roofOn;roofG.visible=roofOn;$('#roof').textContent=roofOn?'หลังคา ✓':'หลังคา ✕';$('#roof').classList.toggle('on',roofOn)};
-$('#map').onclick=()=>{mapMode=!mapMode;if(mapMode){camera.position.set(6,24,6);camera.lookAt(6,0,6);camera.fov=43}else{camera.position.set(6,1.62,1.1);yaw=Math.PI;pitch=0;camera.rotation.order='YXZ';updateCam();camera.fov=72}camera.updateProjectionMatrix()};
+$('#map').onclick=()=>{mapMode=!mapMode;if(mapMode){camera.position.set(6,24,6);camera.lookAt(6,0,6);camera.fov=43}else{camera.position.set(6,1.62,-6.5);yaw=Math.PI;pitch=0;camera.rotation.order='YXZ';updateCam();camera.fov=72}camera.updateProjectionMatrix()};
 $('#lights').onclick=()=>{night=!night;scene.background.set(night?'#101827':'#aab9c3');scene.fog.color.copy(scene.background);sun.intensity=night?.3:2.2;$('#lights').classList.toggle('on',night)};
 $('#room').onclick=()=>$('#rooms').classList.toggle('show');
 // pointer drag look
@@ -155,9 +155,25 @@ renderer.domElement.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly
 renderer.domElement.addEventListener('pointermove',e=>{if(!drag||gyro)return;let dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;yaw-=dx*.004;pitch=Math.max(-1.25,Math.min(1.25,pitch-dy*.003));updateCam()});
 renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);
 // gyro permission for iOS/Android supported browsers
-function delta(a,b){let d=a-b;while(d>180)d-=360;while(d<-180)d+=360;return d}
-function orientation(e){if(!gyro||e.alpha==null||e.beta==null)return;if(baseAlpha===null){baseAlpha=e.alpha;baseBeta=e.beta;baseYaw=yaw;basePitch=pitch}yaw=baseYaw-delta(e.alpha,baseAlpha)*Math.PI/180;pitch=Math.max(-1.2,Math.min(1.2,basePitch-(e.beta-baseBeta)*Math.PI/180));updateCam()}
-async function toggleGyro(){try{if(typeof DeviceOrientationEvent==='undefined'){alert('อุปกรณ์นี้ไม่รองรับ Gyroscope');return}if(typeof DeviceOrientationEvent.requestPermission==='function'){let p=await DeviceOrientationEvent.requestPermission();if(p!=='granted')throw Error('permission')}gyro=!gyro;baseAlpha=null;if(gyro){addEventListener('deviceorientation',orientation,true);addEventListener('deviceorientationabsolute',orientation,true)}else{removeEventListener('deviceorientation',orientation,true);removeEventListener('deviceorientationabsolute',orientation,true)}$('#gyro').textContent=gyro?'Gyro เปิด':'Gyro ปิด';$('#gyro').classList.toggle('on',gyro)}catch(e){alert('เปิด Gyroscope ไม่สำเร็จ กรุณาเปิดผ่าน HTTPS และอนุญาตเซนเซอร์การเคลื่อนไหว')}}
+const deviceEuler=new THREE.Euler(),deviceQ=new THREE.Quaternion(),screenQ=new THREE.Quaternion(),deviceQ1=new THREE.Quaternion(-Math.SQRT1_2,0,0,Math.SQRT1_2),screenAxis=new THREE.Vector3(0,0,1);
+function orientation(e){
+ if(!gyro||e.alpha==null||e.beta==null||e.gamma==null)return;
+ const rad=Math.PI/180;
+ deviceEuler.set(e.beta*rad,e.alpha*rad,-e.gamma*rad,'YXZ');
+ deviceQ.setFromEuler(deviceEuler).multiply(deviceQ1);
+ const angle=((screen.orientation&&screen.orientation.angle)||window.orientation||0)*rad;
+ screenQ.setFromAxisAngle(screenAxis,-angle);deviceQ.multiply(screenQ);
+ if(!sensorBase){sensorBase=deviceQ.clone();cameraBase=camera.quaternion.clone();return}
+ const deltaQ=sensorBase.clone().invert().multiply(deviceQ);
+ camera.quaternion.copy(cameraBase).multiply(deltaQ);
+}
+async function toggleGyro(){try{
+ if(typeof DeviceOrientationEvent==='undefined'){alert('อุปกรณ์นี้ไม่รองรับเซนเซอร์หมุน');return}
+ if(typeof DeviceOrientationEvent.requestPermission==='function'){let p=await DeviceOrientationEvent.requestPermission();if(p!=='granted')throw Error('permission')}
+ gyro=!gyro;sensorBase=null;cameraBase=null;
+ if(gyro){addEventListener('deviceorientation',orientation,true);$('#gyro').textContent='Gyro เปิด';$('#gyro').classList.add('on')}
+ else{removeEventListener('deviceorientation',orientation,true);sensorBase=null;$('#gyro').textContent='Gyro ปิด';$('#gyro').classList.remove('on');yaw=camera.rotation.y;pitch=camera.rotation.x}
+ }catch(e){alert('เปิด Gyroscope ไม่สำเร็จ กรุณาอนุญาตการเคลื่อนไหวใน Chrome และเปิดผ่าน HTTPS')}}
 $('#gyro').onclick=toggleGyro;
 // joystick
 const joyEl=$('#joy'),knob=$('#knob');let joyPointer=null;
@@ -165,7 +181,26 @@ function joyMove(e){let r=joyEl.getBoundingClientRect(),dx=e.clientX-r.left-r.wi
 joyEl.addEventListener('pointerdown',e=>{joyPointer=e.pointerId;joyEl.setPointerCapture(joyPointer);joyMove(e)});joyEl.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer)joyMove(e)});function endJoy(){joyPointer=null;joy={x:0,y:0};knob.style.transform='translate(0,0)'}joyEl.addEventListener('pointerup',endJoy);joyEl.addEventListener('pointercancel',endJoy);
 const keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 let prev=performance.now();function tick(t){requestAnimationFrame(tick);let dt=Math.min(.04,(t-prev)/1000);prev=t;labels.forEach(l=>l.visible=mapMode);
- if(!mapMode){let f=joy.y+(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),s=joy.x+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),len=Math.hypot(f,s);if(len){f/=len;s/=len;let fw=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),rt=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let nx=camera.position.x+(fw.x*f+rt.x*s)*dt*2.5,nz=camera.position.z+(fw.z*f+rt.z*s)*dt*2.5;camera.position.x=Math.max(.45,Math.min(11.55,nx));camera.position.z=Math.max(.45,Math.min(11.55,nz));}}
+ if(!mapMode){
+ let f=joy.y+(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),s=joy.x+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),len=Math.hypot(f,s);
+ if(len){
+  f/=len;s/=len;
+  const viewYaw=camera.rotation.y;
+  const fw=new THREE.Vector3(-Math.sin(viewYaw),0,-Math.cos(viewYaw)),rt=new THREE.Vector3(Math.cos(viewYaw),0,-Math.sin(viewYaw));
+  const dx=(fw.x*f+rt.x*s)*dt*2.8,dz=(fw.z*f+rt.z*s)*dt*2.8,radius=.25;
+  function wallBlocked(x,z){
+   for(const w of house.children){
+    if(!w.isMesh||!w.geometry||!w.geometry.parameters)continue;
+    const p=w.geometry.parameters,pos=w.position,halfW=(p.width||0)/2,halfD=(p.depth||0)/2;
+    if(Math.abs(x-pos.x)<halfW+radius&&Math.abs(z-pos.z)<halfD+radius)return true;
+   }
+   return false;
+  }
+  const nx=camera.position.x+dx,nz=camera.position.z+dz;
+  if(nx>-18&&nx<30&&!wallBlocked(nx,camera.position.z))camera.position.x=nx;
+  if(nz>-18&&nz<30&&!wallBlocked(camera.position.x,nz))camera.position.z=nz;
+ }
+}
  renderer.render(scene,camera)}
 requestAnimationFrame(tick);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});$('#loader').remove();
 </script></body></html>
