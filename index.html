@@ -24,7 +24,17 @@ button.on{background:#a17a48;border-color:#f0d1a0}
 @media(min-width:850px){#joy{display:none}#tip:after{content:" • PC: WASD เดิน / เมาส์มอง"}}
 </style></head><body>
 <div id="stage"></div>
-<div id="loader"><div><b>TON HOUSE 3D</b><p>กำลังโหลดโมเดลบ้าน 12 × 12 เมตร…</p><small>รุ่น Mobile PBR • ต้องใช้อินเทอร์เน็ตเพื่อโหลดระบบ 3D</small></div></div>
+<div id="loader"><div><b>TON HOUSE 3D</b><p id="loadmsg">กำลังโหลดโมเดลบ้าน 12 × 12 เมตร…</p><small id="loadsub">รุ่น Mobile PBR • ต้องใช้อินเทอร์เน็ตเพื่อโหลดระบบ 3D</small></div></div>
+<script>
+window.addEventListener('error',function(){
+ const m=document.getElementById('loadmsg'),s=document.getElementById('loadsub');
+ if(m){m.textContent='โหลดระบบ 3D ไม่สำเร็จ';if(s)s.textContent='ตรวจสอบอินเทอร์เน็ตแล้วรีเฟรชหน้าเว็บ';}
+});
+window.addEventListener('unhandledrejection',function(){
+ const m=document.getElementById('loadmsg'),s=document.getElementById('loadsub');
+ if(m){m.textContent='ระบบ 3D เกิดข้อผิดพลาด';if(s)s.textContent='กรุณารีเฟรชหน้าเว็บ';}
+});
+</script>
 <div id="header"><div id="brand" class="glass"><b>TON HOUSE 3D • PHOTOREALISTIC</b><small>12.00 × 12.00 m | Modern Layered Roof</small></div>
 <div id="buttons"><button id="roof" class="on">หลังคา ✓</button><button id="map">แปลน</button><button id="lights">กลางคืน</button><button id="gyro">Gyro ปิด</button><button id="room">ห้อง</button></div></div>
 <div id="tip">ใช้จอยเดิน • ลากจอเพื่อมอง • กด Gyro เพื่อหันมือถือ</div>
@@ -34,14 +44,12 @@ button.on{background:#a17a48;border-color:#f0d1a0}
 <div id="bottom"><div><div id="joy"><div id="knob"></div></div></div><div id="help" class="glass">มุมมองภายในบ้าน<br>ใช้จอยเดิน • หันโทรศัพท์เพื่อมองรอบตัว</div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import {RoomEnvironment} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js';
 const $=s=>document.querySelector(s), stage=$('#stage'), scene=new THREE.Scene();
 scene.background=new THREE.Color('#aab9c3');scene.fog=new THREE.Fog('#aab9c3',27,58);
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,100);camera.position.set(6,1.62,1.1);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;stage.appendChild(renderer.domElement);
-const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;pmrem.dispose();
 scene.add(new THREE.HemisphereLight(0xe8f1ff,0x74614d,1.25));
 const sun=new THREE.DirectionalLight(0xffe3c2,2.2);sun.position.set(-7,13,8);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-17;sun.shadow.camera.right=17;sun.shadow.camera.top=17;sun.shadow.camera.bottom=-17;scene.add(sun);
 const mat=(c,r=.65,m=0,extra={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...extra});
