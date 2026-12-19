@@ -35,6 +35,7 @@ window.addEventListener('unhandledrejection',function(){
  if(m){m.textContent='ระบบ 3D เกิดข้อผิดพลาด';if(s)s.textContent='กรุณารีเฟรชหน้าเว็บ';}
 });
 </script>
+<script>window.__threeModuleFailed=function(){const m=document.getElementById('loadmsg'),s=document.getElementById('loadsub');if(m)m.textContent='โหลดเอนจิน 3D ไม่สำเร็จ';if(s)s.textContent='เบราว์เซอร์โหลดโมดูล 3D ไม่ได้ กรุณาแจ้งผู้พัฒนา';};</script>
 <div id="header"><div id="brand" class="glass"><b>TON HOUSE 3D • PHOTOREALISTIC</b><small>12.00 × 12.00 m | Modern Layered Roof</small></div>
 <div id="buttons"><button id="roof" class="on">หลังคา ✓</button><button id="map">แปลน</button><button id="lights">กลางคืน</button><button id="gyro">Gyro ปิด</button><button id="room">ห้อง</button></div></div>
 <div id="tip">ใช้จอยเดิน • ลากจอเพื่อมอง • กด Gyro เพื่อหันมือถือ</div>
@@ -42,8 +43,20 @@ window.addEventListener('unhandledrejection',function(){
 <button data-x="2" data-z="10">ห้องนอน 02</button><button data-x="6.2" data-z="10">ห้องครัว</button><button data-x="10.2" data-z="10">ห้องนอน 03</button><button data-x="2" data-z="6">ห้องน้ำ / โถง</button><button data-x="6.2" data-z="5.8">โซนรับแขก</button><button data-x="10.2" data-z="6">ห้องนอน 04</button><button data-x="2" data-z="2">ห้องนอน 01</button><button data-x="10.2" data-z="2">โซนนั่งเล่นเพื่อน</button></div>
 <div id="cross"></div>
 <div id="bottom"><div><div id="joy"><div id="knob"></div></div></div><div id="help" class="glass">มุมมองภายในบ้าน<br>ใช้จอยเดิน • หันโทรศัพท์เพื่อมองรอบตัว</div></div>
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+<script type="module" onerror="window.__threeModuleFailed&&window.__threeModuleFailed()">
+let THREE;
+try {
+ THREE = await import('https://esm.sh/three@0.160.0');
+} catch (firstError) {
+ try {
+  THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js');
+ } catch (secondError) {
+  const msg=document.getElementById('loadmsg'), sub=document.getElementById('loadsub');
+  if(msg) msg.textContent='เชื่อมต่อระบบ 3D ไม่สำเร็จ';
+  if(sub) sub.textContent='CDN ถูกบล็อกหรืออินเทอร์เน็ตไม่พร้อม กรุณาลองเครือข่ายอื่น';
+  throw secondError;
+ }
+}
 const $=s=>document.querySelector(s), stage=$('#stage'), scene=new THREE.Scene();
 scene.background=new THREE.Color('#aab9c3');scene.fog=new THREE.Fog('#aab9c3',27,58);
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,100);camera.position.set(6,1.62,1.1);
